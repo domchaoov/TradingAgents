@@ -39,11 +39,17 @@ dev = [
     "pytest>=8.0",
     "pytest-subtests>=0.13",
 ]
+overmind = [
+    "overmind[langchain]",
+]
 # Amazon Bedrock support (AWS SigV4 auth + boto3). Optional so the core install
 # stays lean: pip install "tradingagents[bedrock]".
 bedrock = [
     "langchain-aws>=1.5.0",
 ]
+
+[tool.uv.sources]
+overmind = { path = "../../overmind/overmind", editable = true }
 
 [project.scripts]
 tradingagents = "cli.main:app"

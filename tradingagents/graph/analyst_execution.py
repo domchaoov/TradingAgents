@@ -73,6 +73,34 @@ def get_initial_analyst_node(plan: AnalystExecutionPlan) -> str:
     return plan.specs[0].agent_node
 
 
+def build_langgraph_behaviours(plan: AnalystExecutionPlan) -> dict[str, str | None]:
+    """Map LangGraph node names to Overmind behaviour slugs.
+
+    Analyst agent + tool nodes share one turn unit so tool loops stay in a
+    single scored phase. Message-clear nodes opt out — they are harness plumbing.
+    """
+    behaviours: dict[str, str | None] = {}
+    for spec in plan.specs:
+        loop_key = f"{spec.key}-analysis"
+        behaviours[spec.agent_node] = loop_key
+        behaviours[spec.tool_node] = loop_key
+        behaviours[spec.clear_node] = None
+
+    behaviours.update(
+        {
+            "Bull Researcher": "investment-debate",
+            "Bear Researcher": "investment-debate",
+            "Research Manager": "investment-debate",
+            "Trader": "trading-plan",
+            "Aggressive Analyst": "risk-debate",
+            "Conservative Analyst": "risk-debate",
+            "Neutral Analyst": "risk-debate",
+            "Portfolio Manager": "portfolio-decision",
+        }
+    )
+    return behaviours
+
+
 class AnalystWallTimeTracker:
     def __init__(self, plan: AnalystExecutionPlan):
         self.plan = plan

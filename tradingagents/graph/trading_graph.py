@@ -33,6 +33,11 @@ from tradingagents.dataflows.utils import safe_ticker_component
 from tradingagents.default_config import DEFAULT_CONFIG
 from tradingagents.llm_clients import create_llm_client
 from tradingagents.reporting import write_report_tree
+from tradingagents.telemetry import (
+    conversation_id as overmind_conversation_id,
+    init_overmind,
+    overmind_run,
+)
 
 from .checkpointer import checkpoint_step, clear_checkpoint, get_checkpointer, thread_id
 from .conditional_logic import ConditionalLogic
@@ -83,6 +88,8 @@ class TradingAgentsGraph:
         self.debug = debug
         self.config = config or DEFAULT_CONFIG
         self.callbacks = callbacks or []
+
+        init_overmind()
 
         # Update the interface's config
         set_config(self.config)
@@ -394,7 +401,21 @@ class TradingAgentsGraph:
                 logger.info("Starting fresh for %s on %s", company_name, trade_date)
 
         try:
-            return self._run_graph(company_name, trade_date, asset_type=asset_type)
+            run_signature = self._run_signature(asset_type)
+            intent = f"Analyze {company_name} on {trade_date} ({asset_type})"
+            with overmind_run(
+                name="trading-analysis",
+                intent=intent,
+                conversation_id=overmind_conversation_id(
+                    company_name, str(trade_date), run_signature
+                ),
+                tags={
+                    "ticker": company_name,
+                    "trade_date": str(trade_date),
+                    "asset_type": asset_type,
+                },
+            ):
+                return self._run_graph(company_name, trade_date, asset_type=asset_type)
         finally:
             if self._checkpointer_ctx is not None:
                 self._checkpointer_ctx.__exit__(None, None, None)

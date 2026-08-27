@@ -35,3 +35,10 @@ warnings.filterwarnings(
     message=r"The default value of `allowed_objects`.*",
     category=PendingDeprecationWarning,
 )
+
+# Initialise Overmind tracing when the optional SDK is installed. No-op without
+# OVERMIND_API_KEY or the overmind package (see tradingagents.telemetry).
+with contextlib.suppress(Exception):
+    from tradingagents.telemetry import init_overmind
+
+    init_overmind()

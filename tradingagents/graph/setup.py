@@ -21,8 +21,9 @@ from tradingagents.agents import (
     create_trader,
 )
 from tradingagents.agents.utils.agent_states import AgentState
+from tradingagents.telemetry import bind_langgraph
 
-from .analyst_execution import build_analyst_execution_plan
+from .analyst_execution import build_analyst_execution_plan, build_langgraph_behaviours
 from .conditional_logic import ConditionalLogic
 
 # Every target a shared conditional router can return. Each edge driven by the
@@ -152,5 +153,11 @@ class GraphSetup:
             )
 
         workflow.add_edge("Portfolio Manager", END)
+
+        bind_langgraph(
+            workflow,
+            behaviours=build_langgraph_behaviours(plan),
+            deliver="Portfolio Manager",
+        )
 
         return workflow
